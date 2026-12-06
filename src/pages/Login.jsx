@@ -1,10 +1,9 @@
-
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { loginRequest } from "../services/authService";
 import Navbar from "../components/Navbar";
-import ilustracionUrbanfix from "../img/ilustracion-urbanfix.png";
+import imagenLogin from "../assets/login/UrbanFix_login_Figma_1440.webp";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -21,14 +20,12 @@ export default function Login() {
   const emailError = submitted && !email.trim();
   const passwordError = submitted && !password.trim();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setSubmitted(true);
     setError("");
 
-    if (!email.trim() || !password.trim()) {
-      return;
-    }
+    if (!email.trim() || !password.trim()) return;
 
     setLoading(true);
 
@@ -41,252 +38,193 @@ export default function Login() {
       const { user, token } = response.data;
 
       if (!user || !token) {
-        setError("La respuesta del servidor no contiene el usuario o token.");
+        setError("No pudimos completar el inicio de sesión. Intentá nuevamente.");
         return;
       }
 
       const role = String(user.role ?? "").trim().toUpperCase();
-
-      login(user, token);
+      let destino;
 
       if (["ADMIN", "ADMINISTRADOR"].includes(role)) {
-        navigate("/admin");
-      } else if (
-        ["TECNICO", "TÉCNICO", "TECHNICIAN"].includes(role)
-      ) {
-        navigate("/tecnico");
-      } else if (
-        ["CLIENTE", "CLIENT", "CUSTOMER"].includes(role)
-      ) {
-        navigate("/cliente");
+        destino = "/admin";
+      } else if (["TECNICO", "TÉCNICO", "TECHNICIAN"].includes(role)) {
+        destino = "/tecnico";
+      } else if (["CLIENTE", "CLIENT", "CUSTOMER"].includes(role)) {
+        destino = "/cliente";
       } else {
-        setError(
-          `El backend devolvió un rol no reconocido: "${role || "vacío"}".`
-        );
+        setError("No pudimos identificar tu perfil. Contactá a soporte.");
+        return;
       }
-    } catch (err) {
-      console.error(
-        "Error al iniciar sesión:",
-        err.response?.data || err
-      );
 
-      setError(
-        err.response?.data?.message || "Credenciales inválidas"
-      );
+      login(user, token);
+      navigate(destino);
+    } catch (err) {
+      console.error("Error al iniciar sesión:", err.response?.data || err);
+      setError(err.response?.data?.message || "Credenciales inválidas");
     } finally {
       setLoading(false);
     }
   };
 
+  const inputClass = (invalid) =>
+    `h-11 w-full rounded-full border bg-white px-5 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:ring-2 focus:ring-offset-1 ${
+      invalid
+        ? "border-[#DB3B2E] focus:border-[#DB3B2E] focus:ring-red-100"
+        : "border-[#A9B9D4] focus:border-[#011659] focus:ring-blue-100"
+    }`;
+
   return (
-    <div className="min-h-screen bg-[#F5F8FE]">
-      {/* Navbar existente */}
+    <div className="min-h-screen bg-white">
       <Navbar />
 
-      {/* Contenido principal */}
-      <main className="mx-auto grid min-h-[calc(100vh-56px)] w-full max-w-[1200px] grid-cols-1 items-center gap-8 px-5 py-8 lg:grid-cols-2 lg:gap-16 lg:px-8">
+      <main className="relative min-h-[calc(100dvh-60px)] overflow-hidden bg-[#EEF5FF]">
+        {/* Fondo original de Figma en escritorio. */}
+        <img
+          src={imagenLogin}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center lg:block"
+        />
 
-        {/* Espacio reservado para la ilustración */}
-<img
-  src={ilustracionUrbanfix}
-  alt="Profesional de UrbanFix"
-  className="h-[420px] w-full max-w-[460px] object-contain"
-/>
-        {/* Tarjeta de inicio de sesión */}
-        <section className="mx-auto w-full max-w-[440px] rounded-[22px] bg-white px-8 py-10 sm:px-9 sm:py-12">
+        {/* En celular, la imagen aparece separada del formulario. */}
+        <img
+          src={imagenLogin}
+          alt=""
+          aria-hidden="true"
+          className="h-[190px] w-full object-cover object-[28%_center] sm:h-[260px] lg:hidden"
+        />
 
-          {/* Logo */}
-          <div className="mb-9 text-[25px] font-extrabold tracking-tight">
-            <span className="text-[#011659]">Urban</span>
-            <span className="text-[#FF5F15]">Fix</span>
-          </div>
-
-          <h1 className="mb-5 text-base font-semibold text-[#011659]">
-            Inicia Sesión
-          </h1>
-
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="w-full space-y-4"
+        <div className="relative mx-auto flex w-full max-w-[1200px] justify-center px-4 py-7 sm:px-6 lg:min-h-[calc(100dvh-60px)] lg:items-center lg:justify-end lg:px-10 lg:py-12">
+          <section
+            aria-labelledby="login-titulo"
+            className="w-full max-w-[460px] rounded-[22px] bg-white px-6 py-8 shadow-[0_12px_36px_rgba(1,22,89,0.13)] sm:px-9 sm:py-10"
           >
-            {/* Correo electrónico */}
-            <div>
-              <label className="mb-1 block px-4 text-[10px] font-medium text-[#011659]">
-                Correo electrónico
-              </label>
-
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="mimail@gmail.com"
-                className={`h-9 w-full rounded-full border bg-white px-6 text-xs text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] ${
-                  emailError || error
-                    ? "border-[#DB3B2E] focus:border-[#DB3B2E]"
-                    : "border-[#94A9D2] focus:border-[#011659]"
-                }`}
-              />
-
-              {emailError && (
-                <p className="mt-1.5 px-4 text-xs text-[#DB3B2E]">
-                  El correo electrónico es obligatorio
-                </p>
-              )}
+            <div className="mb-7 text-[25px] font-extrabold tracking-tight" aria-label="UrbanFix">
+              <span className="text-[#011659]">Urban</span>
+              <span className="text-[#FF5F15]">Fix</span>
             </div>
 
-            {/* Contraseña */}
-            <div>
-              <label className="mb-1 block px-4 text-[10px] font-medium text-[#011659]">
-                Contraseña
-              </label>
+            <h1 id="login-titulo" className="mb-6 text-base font-semibold text-[#011659]">
+              Inicia sesión
+            </h1>
 
-              <div className="relative">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <div>
+                <label htmlFor="login-email" className="mb-1.5 block px-1 text-xs font-medium text-[#011659]">
+                  Correo electrónico
+                </label>
                 <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Contraseña"
-                  className={`h-9 w-full rounded-full border bg-white px-6 pr-12 text-xs text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] ${
-                    passwordError || error
-                      ? "border-[#DB3B2E] focus:border-[#DB3B2E]"
-                      : "border-[#94A9D2] focus:border-[#011659]"
-                  }`}
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="mimail@gmail.com"
+                  aria-invalid={Boolean(emailError)}
+                  aria-describedby={emailError ? "login-email-error" : undefined}
+                  className={inputClass(emailError)}
                 />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword
-                      ? "Ocultar contraseña"
-                      : "Mostrar contraseña"
-                  }
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#011659]"
-                >
-                  {showPassword ? (
-                    <svg
-                      className="h-4 w-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M13.875 18.825A10.05 10.05 0 0112 19c-7 0-10-7-10-7a19.08 19.08 0 014.125-5.175m2.417-1.428A9.973 9.973 0 0112 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-0.65 0-1.3-.063-1.95-.19"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M3 3l18 18"
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      className="h-4 w-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                      />
-                    </svg>
-                  )}
-                </button>
+                {emailError && (
+                  <p id="login-email-error" className="mt-1.5 px-1 text-xs text-[#DB3B2E]">
+                    El correo electrónico es obligatorio.
+                  </p>
+                )}
               </div>
 
-              {passwordError && (
-                <p className="mt-1.5 px-4 text-xs text-[#DB3B2E]">
-                  La contraseña es obligatoria
-                </p>
-              )}
+              <div>
+                <label htmlFor="login-password" className="mb-1.5 block px-1 text-xs font-medium text-[#011659]">
+                  Contraseña
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Contraseña"
+                    aria-invalid={Boolean(passwordError || error)}
+                    aria-describedby={passwordError ? "login-password-error" : undefined}
+                    className={`${inputClass(passwordError || error)} pr-12`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    aria-pressed={showPassword}
+                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[#64748B] hover:text-[#011659] focus-visible:outline-2 focus-visible:outline-[#FF5F15]"
+                  >
+                    {showPassword ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 3l18 18" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 5.2A10 10 0 0112 5c4.5 0 8.3 2.9 9.5 7a12 12 0 01-3.4 5.1M6.2 6.2A12.8 12.8 0 002.5 12C3.7 16.1 7.5 19 12 19c1.1 0 2.1-.2 3.1-.5" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.5 12C3.7 8 7.5 5 12 5s8.3 3 9.5 7c-1.2 4-5 7-9.5 7s-8.3-3-9.5-7z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+                {passwordError && (
+                  <p id="login-password-error" className="mt-1.5 px-1 text-xs text-[#DB3B2E]">
+                    La contraseña es obligatoria.
+                  </p>
+                )}
+              </div>
 
               {error && !passwordError && (
-                <p className="mt-1.5 px-4 text-xs text-[#DB3B2E]">
+                <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-[#DB3B2E]">
                   {error}
                 </p>
               )}
-            </div>
 
-            {/* Recordarme y recuperar contraseña */}
-            <div className="flex items-center justify-between gap-2 pt-1 text-[10px]">
-              <label className="flex cursor-pointer items-center gap-2 text-[#011659]">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 cursor-pointer accent-[#3B82F6]"
-                />
-                <span>Recordarme</span>
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+                <label className="flex cursor-pointer items-center gap-2 text-[#011659]">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(event) => setRememberMe(event.target.checked)}
+                    className="h-4 w-4 cursor-pointer accent-[#3B82F6]"
+                  />
+                  <span>Recordarme</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => navigate("/recuperar-contrasena")}
+                  className="text-[#011659] hover:text-[#FF5F15] hover:underline focus-visible:outline-2 focus-visible:outline-[#FF5F15]"
+                >
+                  ¿Olvidaste tu contraseña?
+                </button>
+              </div>
 
               <button
-                type="button"
-                onClick={() => navigate("/recuperar-contrasena")}
-                className="whitespace-nowrap text-[#011659] hover:text-[#FF5F15]"
+                type="submit"
+                disabled={loading}
+                className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#06195F] px-6 text-base font-semibold text-white shadow-sm transition hover:bg-[#011040] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5F15]"
               >
-                ¿Olvidaste tu contraseña?
+                {loading ? (
+                  <>
+                    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />
+                    Ingresando...
+                  </>
+                ) : (
+                  "Iniciar sesión"
+                )}
               </button>
+            </form>
+
+            <div className="mt-7 border-t border-[#EEF0F4] pt-6">
+              <p className="text-center text-xs text-[#011659]">
+                ¿No estás registrado?{" "}
+                <Link to="/register" className="font-semibold text-[#FF5F15] hover:underline focus-visible:outline-2 focus-visible:outline-[#FF5F15]">
+                  Regístrate
+                </Link>
+              </p>
             </div>
-
-            {/* Botón de inicio de sesión */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-[#06195F] px-6 py-3 text-xs font-semibold text-white shadow-sm transition hover:bg-[#011040] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? (
-                <>
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  Ingresando...
-                </>
-              ) : (
-                "Iniciar Sesión"
-              )}
-            </button>
-          </form>
-
-          {/* Separador */}
-          <div className="my-6 border-t border-[#EEF0F4]" />
-
-          {/* Acceso visual con Google */}
-          <button
-            type="button"
-            disabled
-            title="Inicio de sesión con Google aún no configurado"
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-[#F0F0F0] py-2.5 text-[10px] text-[#475569]"
-          >
-            <span className="text-base font-bold text-[#4285F4]">
-              G
-            </span>
-            Or sign in with Google
-          </button>
-
-          {/* Registro */}
-          <p className="mt-5 text-center text-[10px] text-[#011659]">
-            No estás registrado?{" "}
-            <button
-              type="button"
-              onClick={() => navigate("/register")}
-              className="ml-1 font-medium text-[#FF5F15] hover:underline"
-            >
-              Regístrate
-            </button>
-          </p>
-        </section>
+          </section>
+        </div>
       </main>
     </div>
   );
