@@ -27,7 +27,7 @@ const profesiones = {
 
 const horarios = [
   { label: "Mañana (9 a 13 hs)", value: "Mañana (09:00 a 13:00 hs)" },
-  { label: "Tarde (13 a 18 hs)", value: "Tarde (15:00 a 18:00 hs)" },
+  { label: "Tarde (13 a 18 hs)", value: "Tarde (13:00 a 18:00 hs)" },
   { label: "Noche (18 a 21 hs)", value: "Noche (18:00 a 21:00 hs)" },
   { label: "Fin de semana", value: "Fin de semana" },
 ];
@@ -55,6 +55,7 @@ export default function NuevaSolicitud() {
 
   const [paso, setPaso] = useState(1);
   const [oficio, setOficio] = useState("");
+  const [titulo, setTitulo] = useState("");
   const [descripcion, setDescripcion] = useState("");
   const [fotos, setFotos] = useState([]);
   const [zona, setZona] = useState("");
@@ -63,6 +64,7 @@ export default function NuevaSolicitud() {
   const [publicada, setPublicada] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  const [errorFotos, setErrorFotos] = useState("");
   const [errores, setErrores] = useState({});
 
   // Liberar vistas previas de fotos al salir de esta pantalla.
@@ -77,6 +79,19 @@ export default function NuevaSolicitud() {
   const seleccionarFotos = (event) => {
     const seleccionadas = Array.from(event.target.files || []);
     const disponibles = Math.max(0, 3 - fotos.length);
+    const maxBytes = 5 * 1024 * 1024;
+    const tipoValido = (archivo) =>
+      ["image/jpeg", "image/png"].includes(archivo.type);
+
+    const invalidas = seleccionadas.filter(
+      (archivo) => !tipoValido(archivo) || archivo.size > maxBytes
+    );
+    if (invalidas.length > 0) {
+      setErrorFotos("Elegí fotos JPG o PNG de hasta 5 MB cada una.");
+      event.target.value = "";
+      return;
+    }
+
     const nuevas = seleccionadas.slice(0, disponibles).map((archivo) => {
       const url = URL.createObjectURL(archivo);
       urlsFotos.current.add(url);
@@ -84,6 +99,9 @@ export default function NuevaSolicitud() {
     });
 
     setFotos((actuales) => [...actuales, ...nuevas].slice(0, 3));
+    setErrorFotos(
+      seleccionadas.length > disponibles ? "Podés seleccionar hasta 3 fotos." : ""
+    );
     event.target.value = "";
   };
 
@@ -102,8 +120,18 @@ export default function NuevaSolicitud() {
       nuevosErrores.oficio = "Seleccioná un oficio para continuar.";
     }
 
-    if (numero === 2 && !descripcion.trim()) {
-      nuevosErrores.descripcion = "Describí el problema para continuar.";
+    if (numero === 2) {
+      if (!titulo.trim()) {
+        nuevosErrores.titulo = "Ingresá un título breve del problema.";
+      } else if (titulo.trim().length > 60) {
+        nuevosErrores.titulo = "El título no puede superar los 60 caracteres.";
+      }
+
+      if (descripcion.trim().length < 15) {
+        nuevosErrores.descripcion = "Describí el problema con al menos 15 caracteres.";
+      } else if (descripcion.length > 500) {
+        nuevosErrores.descripcion = "La descripción no puede superar los 500 caracteres.";
+      }
     }
 
     if (numero === 3) {
@@ -159,7 +187,7 @@ export default function NuevaSolicitud() {
     try {
       // Mantener el mismo payload que ya utiliza el proyecto.
       const solicitud = {
-        title: `Solicitud de ${oficio}`,
+        title: titulo.trim(),
         description: descripcion.trim(),
         address: direccion.trim(),
       };
@@ -183,33 +211,41 @@ export default function NuevaSolicitud() {
       <Navbar />
 
       <main className="mx-auto max-w-[760px] px-4 pb-16 pt-10 sm:px-5 sm:pt-14">
-        <h1 className="text-center text-xl font-bold text-[#011659]">
+        <h1 className="text-center text-2xl font-semibold text-[#011659]">
           Nueva solicitud
         </h1>
 
+        {/* Progreso de la solicitud: horizontal como en Figma */}
         <ol
           aria-label="Progreso de la solicitud"
-          className="mx-auto mt-6 grid max-w-[500px] grid-cols-4 gap-2"
+          className="mx-auto mt-6 flex w-full max-w-[640px] items-center justify-between gap-1 sm:gap-2"
         >
           {pasos.map((nombre, index) => {
             const numero = index + 1;
-            const activo = paso >= numero;
+            const completado = paso > numero;
+            const actual = paso === numero;
 
             return (
-              <li key={nombre} className="flex min-w-0 flex-col items-center gap-1 text-center">
+              <li key={nombre} className="flex min-w-0 items-center gap-1 sm:gap-2">
+                {index > 0 && (
+                  <span aria-hidden="true" className="mr-1 text-[#011659] sm:mr-2">
+                    ›
+                  </span>
+                )}
                 <span
-                  aria-current={paso === numero ? "step" : undefined}
-                  className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold ${
-                    activo
-                      ? "border-[#071B68] bg-[#071B68] text-white"
-                      : "border-slate-400 bg-white text-slate-600"
+                  aria-current={actual ? "step" : undefined}
+                  aria-label={`Paso ${numero}: ${nombre}${completado ? ", completado" : actual ? ", actual" : ""}`}
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                    completado || actual
+                      ? "border-[#011659] bg-[#011659] text-white"
+                      : "border-[#9AA9C2] bg-[#EDF0F5] text-[#8D8D99]"
                   }`}
                 >
-                  {numero}
+                  {completado ? "✓" : numero}
                 </span>
                 <span
-                  className={`text-[11px] sm:text-xs ${
-                    paso === numero ? "font-semibold text-[#011659]" : "text-slate-600"
+                  className={`hidden text-sm font-semibold sm:inline ${
+                    completado || actual ? "text-[#011659]" : "text-[#8D8D99]"
                   }`}
                 >
                   {nombre}
@@ -222,12 +258,12 @@ export default function NuevaSolicitud() {
         <form
           noValidate
           onSubmit={paso === 4 ? publicar : siguiente}
-          className="mx-auto mt-8 w-full max-w-[500px] rounded-2xl bg-white p-5 shadow-[0_8px_30px_rgba(15,35,80,0.06)] sm:p-7"
+          className="mx-auto mt-8 w-full max-w-[640px] rounded-[25px] bg-white p-5 shadow-[0_4px_8px_rgba(15,23,42,0.1)] sm:p-10"
         >
           {/* PASO 1: OFICIO */}
           {paso === 1 && (
             <section aria-labelledby="titulo-oficio">
-              <h2 id="titulo-oficio" className="text-base font-bold text-slate-800">
+              <h2 id="titulo-oficio" className="text-[22px] font-semibold text-slate-800">
                 ¿Qué tipo de trabajo necesitás?
               </h2>
 
@@ -244,7 +280,7 @@ export default function NuevaSolicitud() {
                   setOficio(event.target.value);
                   setErrores((actuales) => ({ ...actuales, oficio: "" }));
                 }}
-                className={claseCampo(errores.oficio)}
+                className={`${claseCampo(errores.oficio)} !rounded-full !px-6`}
               >
                 <option value="">Seleccioná un oficio</option>
                 {oficios.map((item) => (
@@ -262,38 +298,72 @@ export default function NuevaSolicitud() {
             </section>
           )}
 
-          {/* PASO 2: PROBLEMA */}
+          {/* PASO 2: PROBLEMA — diseño Figma (título, descripción y fotos) */}
           {paso === 2 && (
             <section aria-labelledby="titulo-problema">
-              <h2 id="titulo-problema" className="text-base font-bold text-slate-800">
+              <h2 id="titulo-problema" className="text-[22px] font-semibold text-slate-800">
                 Contanos qué pasó
               </h2>
 
-              <label htmlFor="descripcion" className="mt-5 block text-sm font-medium text-slate-800">
-                Descripción del problema
+              <label htmlFor="titulo-breve" className="mt-5 block text-sm font-medium text-slate-800">
+                Título breve del problema
+              </label>
+              <input
+                id="titulo-breve"
+                type="text"
+                value={titulo}
+                required
+                maxLength={60}
+                placeholder="Ej: Pérdida de agua bajo la bacha de la cocina"
+                aria-invalid={Boolean(errores.titulo)}
+                aria-describedby={errores.titulo ? "error-titulo contador-titulo" : "contador-titulo"}
+                onChange={(event) => {
+                  setTitulo(event.target.value);
+                  setErrores((actuales) => ({ ...actuales, titulo: "" }));
+                }}
+                className={`${claseCampo(errores.titulo)} !rounded-full !px-6`}
+              />
+              <div id="contador-titulo" className="mt-2 flex items-center justify-between gap-2 text-xs text-[#63738C]">
+                <span>Máx. 60 caracteres</span>
+                <span aria-live="polite">{titulo.length} / 60</span>
+              </div>
+              {errores.titulo && (
+                <p id="error-titulo" role="alert" className="mt-1 text-sm text-red-700">
+                  {errores.titulo}
+                </p>
+              )}
+
+              <label htmlFor="descripcion" className="mt-6 block text-sm font-medium text-slate-800">
+                Describí el problema con el mayor detalle posible para que el profesional llegue preparado
               </label>
               <textarea
                 id="descripcion"
                 value={descripcion}
                 required
+                minLength={15}
+                maxLength={500}
                 rows={4}
-                placeholder="Describí el problema..."
+                placeholder="Ej: Gotea el flexible de agua fría bajo la bacha de la cocina y filtra agua hacia el mueble..."
                 aria-invalid={Boolean(errores.descripcion)}
-                aria-describedby={errores.descripcion ? "error-descripcion" : undefined}
+                aria-describedby={errores.descripcion ? "error-descripcion contador-descripcion" : "contador-descripcion"}
                 onChange={(event) => {
                   setDescripcion(event.target.value);
                   setErrores((actuales) => ({ ...actuales, descripcion: "" }));
                 }}
-                className={`${claseCampo(errores.descripcion)} resize-y`}
+                className={`${claseCampo(errores.descripcion)} !rounded-xl resize-y`}
               />
+              <div id="contador-descripcion" className="mt-2 flex items-center justify-between gap-2 text-xs text-[#63738C]">
+                <span>Mínimo 15 caracteres</span>
+                <span aria-live="polite">{descripcion.length} / 500</span>
+              </div>
               {errores.descripcion && (
-                <p id="error-descripcion" className="mt-2 text-sm text-red-700">
+                <p id="error-descripcion" role="alert" className="mt-1 text-sm text-red-700">
                   {errores.descripcion}
                 </p>
               )}
 
-              <p className="mt-5 block text-sm font-medium text-slate-800">
-                Fotos (opcional)
+              <p className="mt-6 text-sm font-medium text-slate-800">
+                Subir fotos (opcional)
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
                 {fotos.map((foto, index) => (
@@ -314,24 +384,32 @@ export default function NuevaSolicitud() {
                   </div>
                 ))}
 
-                {fotos.length < 3 && (
-                  <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#9AA9C2] text-3xl text-[#526789] hover:bg-slate-50">
+                {Array.from({ length: 3 - fotos.length }, (_, index) => (
+                  <label
+                    key={`espacio-foto-${index}`}
+                    className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#9AA9C2] bg-[#F7F9FE] text-3xl text-[#526789] hover:bg-blue-50 focus-within:ring-2 focus-within:ring-[#011659]"
+                  >
                     <span aria-hidden="true">+</span>
-                    <span className="sr-only">Agregar fotos</span>
+                    <span className="sr-only">Seleccionar fotos</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png"
                       multiple
                       onChange={seleccionarFotos}
-                      aria-label="Agregar fotos"
+                      aria-label="Seleccionar fotos JPG o PNG"
                       className="sr-only"
                     />
                   </label>
-                )}
+                ))}
               </div>
               <p className="mt-3 text-xs leading-5 text-slate-600">
-                Podés seleccionar hasta 3 fotos. Por ahora solo se muestran en pantalla;
-                el endpoint documentado no incluye su carga.
+                Máximo 3 imágenes JPG o PNG (hasta 5 MB cada una).
+              </p>
+              {errorFotos && (
+                <p role="alert" className="mt-1 text-sm text-red-700">{errorFotos}</p>
+              )}
+              <p className="mt-2 text-xs leading-5 text-slate-600">
+                Las fotos se muestran como vista previa; todavía no se envían al servidor.
               </p>
             </section>
           )}
@@ -339,25 +417,25 @@ export default function NuevaSolicitud() {
           {/* PASO 3: UBICACIÓN */}
           {paso === 3 && (
             <section aria-labelledby="titulo-ubicacion">
-              <h2 id="titulo-ubicacion" className="text-base font-bold text-slate-800">
+              <h2 id="titulo-ubicacion" className="text-[22px] font-semibold text-slate-800">
                 ¿Dónde es el trabajo?
               </h2>
 
               <label htmlFor="zona" className="mt-5 block text-sm font-medium text-slate-800">
-                Localidad / Zona
+                Localidad / Barrio
               </label>
               <input
                 id="zona"
                 value={zona}
                 required
-                placeholder="Ej.: Centro, Quito"
+                placeholder="Buscá tu barrio o localidad (ej. Palermo, CABA)"
                 aria-invalid={Boolean(errores.zona)}
                 aria-describedby={errores.zona ? "error-zona" : undefined}
                 onChange={(event) => {
                   setZona(event.target.value);
                   setErrores((actuales) => ({ ...actuales, zona: "" }));
                 }}
-                className={claseCampo(errores.zona)}
+                className={`${claseCampo(errores.zona)} !rounded-full !px-6`}
               />
               {errores.zona && (
                 <p id="error-zona" className="mt-2 text-sm text-red-700">{errores.zona}</p>
@@ -370,14 +448,14 @@ export default function NuevaSolicitud() {
                 id="direccion"
                 value={direccion}
                 required
-                placeholder="Calle y número"
+                placeholder="Ej.: Av. Caseros 1973"
                 aria-invalid={Boolean(errores.direccion)}
                 aria-describedby={errores.direccion ? "error-direccion" : "ayuda-direccion"}
                 onChange={(event) => {
                   setDireccion(event.target.value);
                   setErrores((actuales) => ({ ...actuales, direccion: "" }));
                 }}
-                className={claseCampo(errores.direccion)}
+                className={`${claseCampo(errores.direccion)} !rounded-full !px-6`}
               />
               {errores.direccion && (
                 <p id="error-direccion" className="mt-2 text-sm text-red-700">
@@ -393,7 +471,7 @@ export default function NuevaSolicitud() {
           {/* PASO 4: HORARIO Y RESUMEN */}
           {paso === 4 && (
             <section aria-labelledby="titulo-horario">
-              <h2 id="titulo-horario" className="text-base font-bold text-slate-800">
+              <h2 id="titulo-horario" className="text-[22px] font-semibold text-slate-800">
                 ¿Cuándo te viene bien?
               </h2>
               <p className="mt-4 text-sm text-slate-700">
@@ -407,7 +485,7 @@ export default function NuevaSolicitud() {
                     type="button"
                     onClick={() => setHorario(item.value)}
                     aria-pressed={horario === item.value}
-                    className={`rounded-full border px-4 py-2.5 text-sm font-medium transition ${
+                    className={`rounded-full border px-3 py-2 text-xs font-medium whitespace-nowrap transition ${
                       horario === item.value
                         ? "border-[#071B68] bg-[#071B68] text-white"
                         : "border-[#9AA9C2] text-[#536B9A] hover:bg-slate-50"
@@ -418,21 +496,39 @@ export default function NuevaSolicitud() {
                 ))}
               </div>
 
-              <div className="mt-5 rounded-xl border border-[#9AA9C2] bg-[#F7F8FC] p-4 text-sm leading-6 text-slate-700">
-                <p className="font-semibold text-[#011659]">Resumen de tu solicitud</p>
-                <ul className="mt-2 list-disc space-y-1 break-words pl-5">
-                  <li>Servicio: {oficio}</li>
-                  <li>Descripción: {descripcion}</li>
-                  <li>Zona: {zona}</li>
-                  <li>Dirección: {direccion}</li>
-                  <li>Visita: {horario}</li>
-                  <li>Fotos adjuntas: {fotos.length}</li>
-                  <li>Presupuesto: A convenir en la visita</li>
-                </ul>
+              {/* Resumen de la solicitud según Figma. */}
+              <div className="mt-5 overflow-hidden rounded-xl border border-[#9AA9C2] bg-[#F7F8FC] text-sm text-slate-700">
+                <h3 className="border-b border-[#D6DFEE] px-4 py-3 font-semibold text-[#011659]">
+                  Resumen de tu solicitud
+                </h3>
+                <dl className="divide-y divide-[#D6DFEE]">
+                  {[
+                    ["Oficio", oficio],
+                    ["Problema", titulo],
+                    ["Ubicación", `${zona} - ${direccion}`],
+                    ["Presupuesto", "A convenir en la visita"],
+                    ["Horario", horario],
+                  ].map(([etiqueta, valor]) => (
+                    <div
+                      key={etiqueta}
+                      className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-3"
+                    >
+                      <dt className="font-medium text-[#011659]">{etiqueta}:</dt>
+                      <dd className="min-w-0 break-words sm:text-right">{valor}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
+
+              <p className="mt-3 break-words text-sm text-slate-700">
+                <strong>Descripción:</strong> {descripcion}
+              </p>
+              <p className="mt-2 text-xs text-slate-600">
+                Fotos seleccionadas (sin enviar): {fotos.length}
+              </p>
               <p className="mt-3 text-xs leading-5 text-slate-600">
-                En esta versión, la zona, la franja horaria y las fotos se muestran
-                como referencia, pero no se envían al backend. Sí se envían el
+                En esta versión, la localidad, la franja horaria y las fotos se muestran
+                como referencia, pero no se envían por separado al backend. Sí se envían el
                 título, la descripción, la dirección y, cuando corresponde, el oficio.
               </p>
             </section>
@@ -445,7 +541,7 @@ export default function NuevaSolicitud() {
           )}
 
           {/* BOTONES */}
-          <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <div className={`mt-6 flex flex-wrap gap-3 ${paso > 1 ? "justify-between" : "justify-end"}`}>
             {paso > 1 && (
               <button
                 type="button"
@@ -500,9 +596,9 @@ export default function NuevaSolicitud() {
               ¡Solicitud publicada con éxito!
             </h2>
             <p className="mx-auto mt-3 max-w-[310px] text-sm leading-6 text-slate-600">
-              El servidor confirmó la creación de tu solicitud. La pantalla
-              «Mis solicitudes» todavía muestra datos de demostración,
-              por lo que es posible que no veas este pedido allí.
+              Tu solicitud se registró correctamente.
+              Podés consultar su estado y seguimiento desde
+              «Mis solicitudes».
             </p>
             <button
               type="button"
