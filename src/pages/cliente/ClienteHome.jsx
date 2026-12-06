@@ -1,7 +1,9 @@
 
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import api from "../../services/api";
+import ilustracionSinSolicitudes from "../../assets/estado-vacio-solicitudes.svg";
 
 // La instancia api ya incluye /api y el token de sesión.
 const ENDPOINT = "/service-requests/mine";
@@ -15,8 +17,28 @@ const estilosEstado = {
   Rechazado: "border-rose-400 text-rose-700 bg-rose-50",
 };
 
-const estadosActivos = ["Pendiente", "Aceptado", "En progreso"];
-const estadosHistorial = ["Completado", "Cancelado", "Rechazado"];
+
+const nombresOficio = {
+  ELECTRICISTA: "Electricidad",
+  ELECTRICIDAD: "Electricidad",
+  PLOMERO: "Plomería",
+  PLOMERIA: "Plomería",
+  GASISTA: "Gasista",
+  TECNICO_AC: "Aire acondicionado",
+  CERRAJERO: "Cerrajería",
+  CERRAJERIA: "Cerrajería",
+  ALBANIL: "Albañilería",
+};
+
+function obtenerOficio(valor) {
+  if (!valor) return null;
+  const nombre = typeof valor === "string"
+    ? valor
+    : valor.name ?? valor.nombre ?? valor.code ?? valor.codigo ?? null;
+  if (!nombre || typeof nombre !== "string") return null;
+  const clave = nombre.trim().toUpperCase().replaceAll(" ", "_");
+  return nombresOficio[clave] ?? nombre.trim();
+}
 
 function obtenerEstado(valor) {
   const estado = String(valor ?? "").trim().toUpperCase();
@@ -115,6 +137,12 @@ function adaptarSolicitud(item, indice) {
       item.direccion ??
       null,
     direccion: item.address ?? item.direccion ?? null,
+    oficio: obtenerOficio(
+      item.requiredProfession ??
+        item.required_profession ??
+        item.profession ??
+        item.oficio
+    ),
     horario:
       item.preferredSchedule ??
       item.schedule ??
@@ -186,23 +214,12 @@ export default function ClienteHome() {
     };
   }, [recarga]);
 
-  const activas = solicitudes.filter((item) =>
-    estadosActivos.includes(item.estado)
-  ).length;
-
-  const historial = solicitudes.filter((item) =>
-    estadosHistorial.includes(item.estado)
-  ).length;
-
+  // Filtros visibles según Figma; "Todas" conserva todos los estados de la API.
+  const opcionesFiltro = ["Todas", "Pendientes", "Aceptados", "Cancelados"];
   const solicitudesFiltradas = solicitudes.filter((item) => {
-    if (filtro === "Activas") {
-      return estadosActivos.includes(item.estado);
-    }
-
-    if (filtro === "Historial") {
-      return estadosHistorial.includes(item.estado);
-    }
-
+    if (filtro === "Pendientes") return item.estado === "Pendiente";
+    if (filtro === "Aceptados") return item.estado === "Aceptado";
+    if (filtro === "Cancelados") return item.estado === "Cancelado";
     return true;
   });
 
@@ -210,62 +227,53 @@ export default function ClienteHome() {
     <div className="min-h-screen bg-[#FAFBFF]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-[1160px] px-4 py-8 sm:px-6 sm:py-10">
-        {/* Encabezado */}
-        <div className="mb-8 flex flex-wrap items-start justify-between gap-5">
-          <div>
-            <h1 className="text-2xl font-bold text-[#011659]">
-              Mis solicitudes
-            </h1>
+      <main className="mx-auto w-full max-w-[1064px] px-4 pb-12 pt-10 sm:px-6 md:pt-[104px] lg:px-0">
+        {/* Encabezado principal: Figma Dashboard Cliente - Desktop */}
+        <div className="mb-9 flex flex-wrap items-center justify-between gap-5">
+          <h1 className="text-[32px] font-bold leading-tight text-[#011659]">
+            Mis solicitudes
+          </h1>
 
-            <p className="mt-2 text-base leading-6 text-slate-600">
-              Consultá el estado actualizado de tus solicitudes.
-            </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={cargando}
+              aria-busy={cargando}
+              onClick={() => setRecarga((actual) => actual + 1)}
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#011659] bg-white px-5 text-sm font-semibold text-[#011659] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#011659] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {cargando ? "Actualizando..." : "Actualizar"}
+            </button>
+
+            <Link
+              to="/cliente/nueva-solicitud"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#FF5F15] px-6 text-base font-semibold text-white transition hover:bg-[#EB500D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5F15]"
+            >
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Nueva solicitud
+            </Link>
           </div>
-
-          <button
-            type="button"
-            disabled={cargando}
-            aria-busy={cargando}
-            onClick={() => setRecarga((actual) => actual + 1)}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#011659] px-6 text-base font-semibold text-white transition hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#011659] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {cargando && (
-              <span
-                aria-hidden="true"
-                className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
-              />
-            )}
-
-            {cargando ? "Actualizando..." : "Actualizar"}
-          </button>
         </div>
 
-        {/* Filtros */}
-        <div
-          className="mb-6 flex flex-wrap gap-3"
-          aria-label="Filtrar solicitudes"
-        >
-          {[
-            { label: "Todas", count: solicitudes.length },
-            { label: "Activas", count: activas },
-            { label: "Historial", count: historial },
-          ].map((item) => {
-            const activo = filtro === item.label;
-
+        {/* Chips de filtro como en Figma */}
+        <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label="Filtrar solicitudes">
+          {opcionesFiltro.map((opcion) => {
+            const activo = filtro === opcion;
             return (
               <button
-                key={item.label}
+                key={opcion}
                 type="button"
                 aria-pressed={activo}
-                onClick={() => setFiltro(item.label)}
-                className={`min-h-11 rounded-full border border-[#011659] px-5 py-2 text-base font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#011659] ${
+                onClick={() => setFiltro(opcion)}
+                className={`min-h-8 rounded-full border px-4 py-1 text-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#011659] ${
                   activo
-                    ? "bg-[#071B68] font-semibold text-white"
-                    : "bg-white text-[#011659] hover:bg-blue-50"
+                    ? "border-[#011659] bg-[#EAF0FF] font-semibold text-[#011659]"
+                    : "border-[#8190AE] bg-transparent font-medium text-[#536789] hover:bg-[#EFF3FE]"
                 }`}
               >
-                {item.label} ({item.count})
+                {opcion}
               </button>
             );
           })}
@@ -310,86 +318,95 @@ export default function ClienteHome() {
             </div>
           )}
 
-        {/* Listado de solicitudes reales */}
-        {!cargando &&
-          !error &&
-          solicitudesFiltradas.length > 0 && (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {solicitudesFiltradas.map((solicitud) => (
-                <article
-                  key={solicitud.clave}
-                  className="flex min-w-0 flex-col rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6"
-                >
-                  {/* Fecha y estado */}
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-sm text-slate-600">
-                      Publicado: {solicitud.publicado}
-                    </span>
-
-                    <span
-                      className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium ${
-                        estilosEstado[solicitud.estado] ||
-                        "border-slate-300 bg-slate-50 text-slate-700"
-                      }`}
-                    >
+        {/* Solicitudes del backend: tarjetas 2 columnas / Figma */}
+        {!cargando && !error && solicitudesFiltradas.length > 0 && (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {solicitudesFiltradas.map((solicitud) => (
+              <article
+                key={solicitud.clave}
+                className="flex min-h-[353px] min-w-0 flex-col rounded-[22px] bg-white p-5 shadow-[0_4px_18px_rgba(12,28,63,0.09)] sm:p-8"
+              >
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-[#333333]">
+                    Publicado: {solicitud.publicado}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {solicitud.oficio && (
+                      <span className="inline-flex items-center rounded-full border border-[#011659] bg-[#EDF2FF] px-2.5 py-1 text-xs font-medium text-[#011659]">
+                        {solicitud.oficio}
+                      </span>
+                    )}
+                    <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${
+                      estilosEstado[solicitud.estado] ||
+                      "border-slate-300 bg-slate-50 text-slate-700"
+                    }`}>
                       {solicitud.estado}
                     </span>
                   </div>
+                </div>
 
-                  {/* Contenido */}
-                  <h2 className="break-words text-[22px] font-semibold leading-7 text-[#011659]">
-                    {solicitud.titulo}
-                  </h2>
+                <h2 className="break-words text-lg font-semibold leading-6 text-[#101828]">
+                  {solicitud.titulo}
+                </h2>
+                <p className="mt-2 line-clamp-4 break-words text-[15px] leading-5 text-[#36383C]">
+                  {solicitud.descripcion}
+                </p>
 
-                  <p className="mt-3 line-clamp-4 break-words text-base leading-6 text-gray-600">
-                    {solicitud.descripcion}
-                  </p>
+                <div className="mt-auto pt-6">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs leading-5 text-[#647899]">
+                    {solicitud.ubicacion && (
+                      <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
+                        <svg aria-hidden="true" className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+                          <circle cx="12" cy="10" r="2.5" />
+                        </svg>
+                        {solicitud.ubicacion}
+                      </span>
+                    )}
+                    {solicitud.horario && (
+                      <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
+                        <svg aria-hidden="true" className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="3" y="5" width="18" height="16" rx="2" />
+                          <path d="M7 3v4M17 3v4M3 10h18M12 13v4l3 2" />
+                        </svg>
+                        {solicitud.horario}
+                      </span>
+                    )}
+                    {solicitud.presupuesto != null && (
+                      <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
+                        <svg aria-hidden="true" className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M15 9c-.6-1-2-1.5-3-1.5-1.8 0-3 1-3 2.4 0 3.1 6 1.3 6 4.3 0 1.5-1.3 2.3-3 2.3-1.4 0-2.5-.5-3.2-1.5M12 5v14" />
+                        </svg>
+                        {solicitud.presupuesto}
+                      </span>
+                    )}
+                  </div>
 
-                  {/* Información adicional */}
-                  <div className="mt-auto pt-5">
-                    <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 text-sm leading-6 text-[#536789]">
-                      {solicitud.ubicacion && (
-                        <p className="break-words">
-                          <span className="font-semibold">
-                            Ubicación:
-                          </span>{" "}
-                          {solicitud.ubicacion}
-                        </p>
-                      )}
-
-                      {solicitud.horario && (
-                        <p className="break-words">
-                          <span className="font-semibold">
-                            Visita:
-                          </span>{" "}
-                          {solicitud.horario}
-                        </p>
-                      )}
-
-                      {solicitud.presupuesto != null && (
-                        <p className="break-words">
-                          <span className="font-semibold">
-                            Presupuesto:
-                          </span>{" "}
-                          {solicitud.presupuesto}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mt-5 flex justify-end">
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                    {/* No simula cancelación: falta confirmar endpoint del backend. */}
+                    <span title="La cancelación todavía no está integrada en este panel.">
                       <button
                         type="button"
-                        onClick={() => setSeleccionada(solicitud)}
-                        className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#FF6422] px-6 text-base font-semibold text-white transition hover:bg-[#E9500C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6422]"
+                        disabled
+                        className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#011659] bg-white px-5 text-sm font-semibold text-[#011659] opacity-60 disabled:cursor-not-allowed"
                       >
-                        Ver detalles
+                        Cancelar solicitud
                       </button>
-                    </div>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSeleccionada(solicitud)}
+                      className="ml-auto inline-flex min-h-12 items-center justify-center rounded-full bg-[#FF6422] px-5 text-base font-semibold text-white transition hover:bg-[#E9500C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6422]"
+                    >
+                      Ver detalles
+                    </button>
                   </div>
-                </article>
-              ))}
-            </div>
-          )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </main>
 
       {/* Modal de detalles */}

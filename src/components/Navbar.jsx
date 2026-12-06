@@ -186,11 +186,16 @@ const Navbar = () => {
         </Link>
 
         {/* Navegación de escritorio */}
-        <div className="hidden min-w-0 flex-1 items-center justify-center gap-4 xl:flex">
+        {/* Navegación de escritorio */}
+<div
+  className={
+    isClient && !isPublic
+      ? "hidden min-w-0 flex-1 items-center justify-end gap-4 xl:flex"
+      : "hidden min-w-0 flex-1 items-center justify-center gap-4 xl:flex"
+  }
+>
           {links.map((link) => {
-            const isActive = isLinkActive(link.to);
-
-            return (
+            const isActive = isLinkActive(link.to);return (
               <Link
                 key={link.to}
                 to={link.to}
@@ -218,7 +223,7 @@ const Navbar = () => {
 
         {/* Acciones principales */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          {isClient && !isPublic && (
+          {isClient && !isPublic && location.pathname !== "/cliente" && location.pathname !== "/cliente/nueva-solicitud" && (
             <button
               type="button"
               onClick={goToNewRequest}
