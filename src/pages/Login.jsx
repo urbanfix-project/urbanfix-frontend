@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { loginRequest } from "../services/authService";
 import Navbar from "../components/Navbar";
-import imagenLogin from "../assets/login/UrbanFix_login_Figma_1440.webp";
+import imagenLogin from "../assets/urbanfix-login-figma.svg";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -77,24 +77,18 @@ export default function Login() {
     <div className="min-h-screen bg-white">
       <Navbar />
 
-      <main className="relative min-h-[calc(100dvh-60px)] overflow-hidden bg-[#EEF5FF]">
-        {/* Fondo original de Figma en escritorio. */}
-        <img
-          src={imagenLogin}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center lg:block"
-        />
+      <main className="min-h-[calc(100dvh-60px)] bg-white">
+        <div className="mx-auto grid min-h-[calc(100dvh-60px)] w-full max-w-[1200px] grid-cols-1 items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-10 lg:px-10 lg:py-12">
+          {/* Ilustración original de Figma, sin recortes ni superposición */}
+          <div className="flex min-w-0 items-center justify-center">
+            <img
+              src={imagenLogin}
+              alt=""
+              aria-hidden="true"
+              className="h-auto w-full max-w-[560px] object-contain max-lg:max-w-[400px]"
+            />
+          </div>
 
-        {/* En celular, la imagen aparece separada del formulario. */}
-        <img
-          src={imagenLogin}
-          alt=""
-          aria-hidden="true"
-          className="h-[190px] w-full object-cover object-[28%_center] sm:h-[260px] lg:hidden"
-        />
-
-        <div className="relative mx-auto flex w-full max-w-[1200px] justify-center px-4 py-7 sm:px-6 lg:min-h-[calc(100dvh-60px)] lg:items-center lg:justify-end lg:px-10 lg:py-12">
           <section
             aria-labelledby="login-titulo"
             className="w-full max-w-[460px] rounded-[22px] bg-white px-6 py-8 shadow-[0_12px_36px_rgba(1,22,89,0.13)] sm:px-9 sm:py-10"
