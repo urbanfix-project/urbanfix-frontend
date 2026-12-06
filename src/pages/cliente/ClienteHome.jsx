@@ -306,19 +306,40 @@ export default function ClienteHome() {
         )}
 
         {/* Sin solicitudes */}
-        {!cargando &&
-          !error &&
-          solicitudesFiltradas.length === 0 && (
-            <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm sm:p-10">
-              <p className="text-base leading-6 text-slate-600">
-                {solicitudes.length === 0
-                  ? "Todavía no tenés solicitudes registradas."
-                  : "No hay solicitudes en esta categoría."}
-              </p>
-            </div>
-          )}
+        {/* Estado sin solicitudes según Figma */}
+{!cargando &&
+  !error &&
+  solicitudesFiltradas.length === 0 && (
+    solicitudes.length === 0 ? (
+     <div className="flex flex-col items-center px-4 py-8 sm:py-12">
+  {/* Recortamos los textos incorporados al SVG */}
+  <div className="aspect-[722/380] w-full max-w-[500px] overflow-hidden">
+    <img
+      src={ilustracionSinSolicitudes}
+      alt=""
+      aria-hidden="true"
+      className="block h-auto w-full"
+    />
+  </div>
 
-        {/* Solicitudes del backend: tarjetas 2 columnas / Figma */}
+  <h2 className="mt-3 text-center text-lg font-bold text-[#011659] sm:text-xl">
+    No tenés solicitudes activas
+  </h2>
+
+  <p className="mt-2 max-w-[330px] text-center text-sm leading-6 text-[#63738C]">
+    Publicá una solicitud y encontrá un profesional que te ayude
+    a resolver tu problema.
+  </p>
+</div>
+      ) : (
+      <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm sm:p-10">
+        <p className="text-base leading-6 text-slate-600">
+          No hay solicitudes en esta categoría.
+        </p>
+      </div>
+    )
+  )}
+      {/* Solicitudes del backend: tarjetas 2 columnas / Figma */}
         {!cargando && !error && solicitudesFiltradas.length > 0 && (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {solicitudesFiltradas.map((solicitud) => (
